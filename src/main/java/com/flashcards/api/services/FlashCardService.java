@@ -8,6 +8,8 @@ import com.flashcards.api.entities.FlashCard;
 import com.flashcards.api.enums.CardStatus;
 import com.flashcards.api.repositories.FlashCardRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,7 +59,7 @@ public class FlashCardService {
     }
 
     @Transactional(readOnly = true)
-    public List<FlashCard> listByDeck(UUID deckId) {
+    public Page<FlashCard> listByDeck(UUID deckId, Pageable pageable) {
         deckService.findOwnedDeck(deckId);
 
         return flashCardRepository.findByDeckIdAndStatusIn(
@@ -65,13 +67,14 @@ public class FlashCardService {
                 List.of(
                         CardStatus.LEARNING,
                         CardStatus.REVIEWED
-                )
+                ),
+                pageable
         );
     }
 
     @Transactional(readOnly = true)
-    public List<FlashCard> search(String term) {
-        return flashCardRepository.searchCardsByUser(term, currentUserService.getCurrentUserId());
+    public Page<FlashCard> search(String term, Pageable pageable) {
+        return flashCardRepository.searchCardsByUser(term, currentUserService.getCurrentUserId(), pageable);
     }
 
     @Transactional

@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.UUID;
@@ -26,17 +28,20 @@ public interface FlashCardRepository extends JpaRepository<FlashCard, UUID> {
                     WHEN com.flashcards.api.enums.DifficultyLevel.MEDIUM THEN 1
                     WHEN com.flashcards.api.enums.DifficultyLevel.EASY THEN 2
                 END,
-                CAST(f.hardCount * 2 + f.mediumCount AS double)
-                    / NULLIF(f.reviewCount, 0) DESC NULLS FIRST,
+                CASE
+                    WHEN f.reviewCount IS NULL OR f.reviewCount = 0 THEN NULL
+                    ELSE CAST((f.hardCount * 2 + f.mediumCount) AS double) / CAST(f.reviewCount AS double)
+                END DESC NULLS FIRST,
                 f.lastReviewedAt ASC NULLS FIRST,
                 f.createdAt ASC
 """)
-    List<FlashCard> findByDeckIdAndStatusIn(
+    Page<FlashCard> findByDeckIdAndStatusIn(
             @Param("deckId") UUID deckId,
-            @Param("status") List<CardStatus> status
+            @Param("status") List<CardStatus> status,
+            Pageable pageable
     );
 
-    List<FlashCard> findByDeckId(@Param("deckId") UUID deckId);
+    Page<FlashCard> findByDeckId(@Param("deckId") UUID deckId);
 
     // Busca só nos cards dos decks do usuário
     @Query("SELECT f FROM FlashCard f WHERE f.deck.user.id = :userId AND (" +

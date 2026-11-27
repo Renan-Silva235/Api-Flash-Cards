@@ -6,6 +6,10 @@ import com.flashcards.api.entities.FlashCard;
 import com.flashcards.api.services.FlashCardService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -41,7 +45,14 @@ public class FlashCardController {
     }
 
     @GetMapping("/search")
-    public ResponseEntity<List<FlashCardResponse>> search(@RequestParam String q) {
+    public ResponseEntity<Page<FlashCardResponse>> search(
+            @RequestParam String q
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 50);
+        Pageable pageable = PageRequest.of(safePage, safeSize, Sort.by("createdAt")).desc
         List<FlashCardResponse> response = flashCardService.search(q).stream()
                 .map(FlashCardResponse::new)
                 .toList();
